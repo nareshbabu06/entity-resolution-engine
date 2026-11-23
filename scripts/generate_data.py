@@ -378,18 +378,37 @@ class RealisticDataGenerator:
         self, canonical_records: List[EntityRecord], target_count: int
     ) -> List[EntityRecord]:
         """Generate noisy duplicate records referencing canonical business entities."""
-        duplicates: List[EntityRecord] = []
         num_canonical = len(canonical_records)
+        dup_counts = [0] * num_canonical
+        dups_remaining = target_count
 
-        # Distribute duplicate generation across entities (power-law / cluster distribution)
-        # Some entities have 1 duplicate, some have 5+ duplicates
-        weights = [1.0 / ((i % 50) + 1) for i in range(num_canonical)]
-        total_w = sum(weights)
-        norm_weights = [w / total_w for w in weights]
+        # Distribute duplicates: keep ~500 entities as singletons, rest have 1-5 duplicates
+        start_idx = min(500, num_canonical)
+        indices = list(range(start_idx, num_canonical))
+        while dups_remaining > 0 and indices:
+            for idx in indices:
+                if dups_remaining <= 0:
+                    break
+                if dup_counts[idx] < 5:
+                    add = min(dups_remaining, self.rng.randint(1, 2))
+                    dup_counts[idx] += add
+                    dups_remaining -= add
 
-        for dup_idx in range(1, target_count + 1):
+        assigned_canonical: List[EntityRecord] = []
+        for c_idx, count in enumerate(dup_counts):
+            assigned_canonical.extend([canonical_records[c_idx]] * count)
+
+        if len(assigned_canonical) < target_count:
+            diff = target_count - len(assigned_canonical)
+            assigned_canonical.extend(self.rng.choices(canonical_records, k=diff))
+        elif len(assigned_canonical) > target_count:
+            assigned_canonical = assigned_canonical[:target_count]
+
+        self.rng.shuffle(assigned_canonical)
+
+        duplicates: List[EntityRecord] = []
+        for dup_idx, canonical in enumerate(assigned_canonical, 1):
             record_id = f"REC-DUP-{dup_idx:06d}"
-            canonical = self.rng.choices(canonical_records, weights=norm_weights, k=1)[0]
 
             name = canonical.name
             address = canonical.address
