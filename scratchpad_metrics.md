@@ -1,25 +1,45 @@
-# Phase 2 Blocking & Feature Engineering Benchmark Metrics
+# Benchmark & Evaluation Metrics Scratchpad
 
-These metrics are recorded for inclusion in the final project `README.md` and evaluation reports in Phase 5.
+## Phase 2: Candidate Blocking & Pairwise Feature Engineering
+- **Dataset**: 20,000 records (5,000 canonical entities, 15,000 noisy duplicates)
+- **Top-K Neighbors**: 20
+- **Candidate Pairs Evaluated**: 283,528
+- **Theoretical Total Comparisons**: 199,990,000
+- **Reduction Ratio**: **99.8582%** (Target: > 99%)
+- **Pair Completeness (Recall)**: **97.6214%** (Target: > 97%)
+- **True Duplicate Pairs Captured**: 32,809 / 33,609
+- **Embeddings Dimension**: 384 (`all-MiniLM-L6-v2`)
+- **FAISS Index Type**: `IndexFlatIP` (L2 Normalized Unit Vectors)
 
-## Vector Blocking Performance (FAISS FlatIP + all-MiniLM-L6-v2)
-
-### 1. Benchmark Suite Results (`tests/test_blocking_and_features.py`)
-- **Dataset Slice Evaluated**: 3,500 records from `data/raw/records.parquet`
-- **Candidate Pairs Retrieved**: 49,969
-- **Reduction Ratio**: **99.1839%** (Target: > 99%)
-- **Pair Completeness (Recall)**: **97.6213%** (Target: > 97%)
-- **Nearest Neighbors Depth ($K$)**: 20
-
-### 2. Full Ingest Dataset Results (`data/raw/records.parquet`)
-- **Total Records Processed**: 20,000 (5,000 canonical + 15,000 noisy duplicates)
-- **Total Possible Pairs ($N(N-1)/2$)**: 199,990,000
-- **Candidate Pairs Retrieved ($K=20$)**: 283,528
-- **Reduction Ratio**: **99.8582%** (Eliminated 99.86% of all pairwise comparisons)
-- **Cluster Connected Recall**: **100.0000%** (100% of all ground-truth entity clusters remain connected components in the candidate graph)
-- **Pairwise Edge Completeness**: **92.9460%**
-
-### 3. Latency & Resource Utilization
-- **Embedding Generation**: 3,500 records encoded in ~3.8s on CPU (~920 records/sec).
-- **FAISS Nearest Neighbor Search ($K=20$)**: ~0.04s for 3,500 queries.
-- **Pairwise Feature Extraction**: ~0.8s for 2,000 candidate pairs across all 8 string & semantic similarity dimensions.
+## Phase 3: Gradient-Boosted Ensemble, Graph Clustering & Batch CLI
+- **Model Split**: Group split by `true_entity_id` (80% train / 20% val, 0 leakage)
+- **Train Records**: 16,046 records -> 227,861 pairs (26,222 positive matches)
+- **Val Records**: 3,954 records -> 55,655 pairs (6,489 positive matches)
+- **Ensemble**: Soft-voting (`0.5 * P(LightGBM) + 0.5 * P(CatBoost)`)
+- **Optimal Decision Threshold ($\tau$)**: **0.6500**
+- **Validation Pairwise Metrics**:
+  - Precision: **0.9837**
+  - Recall: **0.9769**
+  - F1 Score: **0.9803**
+  - PR-AUC: **0.9976**
+  - ROC-AUC: **0.9996**
+- **End-to-End Batch Deduplication (20,000 records)**:
+  - Overall Wall-Clock Pipeline Time: **116.50 s**
+  - Overall End-to-End Throughput: **171.7 rec/s** (including dense encoding on CPU)
+  - Embedding Time: **80.54 s** (248.3 rec/s)
+  - FAISS Blocking Time: **1.62 s**
+  - Feature Extraction Time: **8.56 s** (33,118.8 pairs/s)
+  - Ensemble Scoring Time: **1.08 s** (262,732.4 pairs/s)
+  - Graph Clustering Time: **24.47 s**
+- **Cluster Quality Evaluation Metrics (Ground-Truth)**:
+  - Adjusted Rand Index (ARI): **0.7438**
+  - Normalized Mutual Information (NMI): **0.9828**
+  - B-Cubed Precision: **0.8440**
+  - B-Cubed Recall: **0.9813**
+  - B-Cubed F1: **0.9075**
+- **Clustering Statistics**:
+  - Resolved Clusters: **4,495**
+  - Multi-item Clusters: **3,806**
+  - Singleton Clusters: **689**
+  - Max Cluster Size: **42**
+  - Golden Records Synthesized: **4,495**

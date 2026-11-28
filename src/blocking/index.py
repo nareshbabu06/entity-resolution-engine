@@ -40,12 +40,13 @@ class FaissBlocker:
         embeddings: np.ndarray,
         record_ids: Sequence[str] | pd.Series,
         top_k: Optional[int] = None,
+        rebuild_index: bool = True,
     ) -> pd.DataFrame:
         """Retrieve candidate pairs within Top-K neighbors per record.
 
         Filters out self-matches and deduplicates symmetric pairs (ensuring record_id_a < record_id_b).
         """
-        if self.index is None:
+        if self.index is None or rebuild_index or self._fitted_records_count != embeddings.shape[0]:
             self.build_index(embeddings)
 
         k = (top_k or self.top_k) + 1  # Query K + 1 to account for self-match
@@ -98,6 +99,32 @@ class FaissBlocker:
         )
 
         return candidates_df
+
+    def block_candidates(
+        self,
+        records_df: pd.DataFrame,
+        embeddings: np.ndarray,
+        top_k: Optional[int] = None,
+    ) -> pd.DataFrame:
+        """Block candidate pairs directly from records DataFrame and embeddings."""
+        return self.query_candidate_pairs(
+            embeddings=embeddings,
+            record_ids=records_df["record_id"],
+            top_k=top_k,
+            rebuild_index=True,
+        )
+
+    def reduction_ratio(self, num_records: int, num_candidate_pairs: int) -> float:
+        """Compute reduction ratio convenience instance method."""
+        return self.compute_reduction_ratio(num_records, num_candidate_pairs)
+
+    def pair_completeness(
+        self,
+        candidate_pairs: pd.DataFrame,
+        true_entity_mapping: Union[Dict[str, str], pd.Series],
+    ) -> float:
+        """Compute pair completeness convenience instance method."""
+        return self.compute_pair_completeness(candidate_pairs, true_entity_mapping)
 
     @staticmethod
     def compute_reduction_ratio(num_records: int, num_candidate_pairs: int) -> float:

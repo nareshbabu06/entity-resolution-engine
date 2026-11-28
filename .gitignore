@@ -25,6 +25,7 @@ data/models/*
 .pytest_cache/
 .coverage
 htmlcov/
+catboost_info/
 
 # Distribution / packaging
 build/

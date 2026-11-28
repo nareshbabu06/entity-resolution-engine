@@ -41,6 +41,9 @@ dev = [
     "httpx>=0.24.0",
 ]
 
+[project.scripts]
+er-cli = "src.cli.batch:app"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 python_files = ["test_*.py"]
