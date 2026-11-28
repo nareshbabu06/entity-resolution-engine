@@ -10,6 +10,7 @@ ENV/
 env/
 
 # Data artifacts
+data/*.parquet
 data/raw/*.parquet
 data/processed/*.parquet
 data/models/*

@@ -115,12 +115,14 @@ def deduplicate_cmd(
     input_path: Path = typer.Option(
         Path("data/raw/records.parquet"),
         "--input-path",
+        "--input",
         "-i",
         help="Input records Parquet file to deduplicate.",
     ),
     output_path: Path = typer.Option(
         Path("data/processed/resolved_clusters.parquet"),
         "--output-path",
+        "--output",
         "-o",
         help="Output path for resolved entity cluster assignments.",
     ),
