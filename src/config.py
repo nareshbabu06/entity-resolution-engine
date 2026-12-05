@@ -75,7 +75,7 @@ class Settings(BaseSettings):
 
     # Database configuration
     database_url: str = Field(
-        default="postgresql+asyncpg://postgres:postgres@localhost:5432/entity_resolution",
+        default="postgresql+asyncpg://er_user:er_pass@localhost:5432/er_db",
         description="Async SQLAlchemy database connection string",
     )
 
