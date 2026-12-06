@@ -24,8 +24,8 @@
   - PR-AUC: **0.9976**
   - ROC-AUC: **0.9996**
 - **End-to-End Batch Deduplication (20,000 records)**:
-  - Overall Wall-Clock Pipeline Time: **116.50 s**
-  - Overall End-to-End Throughput: **171.7 rec/s** (including dense encoding on CPU)
+  - Overall Wall-Clock Pipeline Time: **116.50 s** (Run 1) / **146.73 s** (Run 2 `--output data/resolved.parquet`)
+  - Overall End-to-End Throughput: **171.7 rec/s** (Run 1) / **136.3 rec/s** (Run 2)
   - Embedding Time: **80.54 s** (248.3 rec/s)
   - FAISS Blocking Time: **1.62 s**
   - Feature Extraction Time: **8.56 s** (33,118.8 pairs/s)
@@ -43,3 +43,10 @@
   - Singleton Clusters: **689**
   - Max Cluster Size: **42**
   - Golden Records Synthesized: **4,495**
+
+## Phase 4 & 5: FastAPI + pgvector Real-Time API Latency (Dockerized CPU Stack)
+- **Health Check (`GET /health`)**: `200 OK` (`database: connected`, `pgvector_enabled: true`, `models_loaded: true`, `threshold: 0.65`)
+- **30x `POST /v1/match` Requests (20 seeded canonical entities)**:
+  - **p50 Latency**: **57.41 ms**
+  - **p95 Latency**: **85.63 ms**
+  - **Mean Latency**: **63.14 ms**

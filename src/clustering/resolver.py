@@ -7,8 +7,7 @@ synthesizes canonical golden records via survivorship rules, and computes B-Cube
 from __future__ import annotations
 
 import collections
-import re
-from typing import Any, Dict, List, Optional, Set, Tuple, Union
+from typing import Any, Dict, List, Optional
 
 import networkx as nx
 import numpy as np
@@ -117,7 +116,11 @@ class EntityClusterResolver:
     def merge_golden_record(cls, cluster_records: pd.DataFrame) -> Dict[str, Any]:
         """Synthesize a canonical golden record from cluster member records via survivorship rules."""
         # 1. Canonical Record Anchor: prioritize fields from ground-truth canonical entity if present
-        canonical_members = cluster_records[cluster_records.get("is_canonical", False) == True]
+        if "is_canonical" in cluster_records.columns:
+            canonical_mask = cluster_records["is_canonical"].fillna(False).astype(bool)
+            canonical_members = cluster_records[canonical_mask]
+        else:
+            canonical_members = cluster_records.iloc[0:0]
         anchor = canonical_members.iloc[0] if len(canonical_members) > 0 else None
 
         golden: Dict[str, Any] = {}

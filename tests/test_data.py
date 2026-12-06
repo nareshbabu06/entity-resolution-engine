@@ -4,7 +4,6 @@ Verifies schema, null distributions, duplicate ratios, and realistic noise injec
 for the high-throughput entity resolution benchmark dataset.
 """
 
-from pathlib import Path
 from typing import Set
 
 import pandas as pd

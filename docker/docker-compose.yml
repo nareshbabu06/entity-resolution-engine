@@ -1,0 +1,48 @@
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    container_name: er-pgvector-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-er_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-er_pass}
+      POSTGRES_DB: ${POSTGRES_DB:-er_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - er_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-er_user} -d ${POSTGRES_DB:-er_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  api:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    container_name: er-fastapi-service
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-8000}:8000"
+    environment:
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-er_user}:${POSTGRES_PASSWORD:-er_pass}@db:5432/${POSTGRES_DB:-er_db}
+      MODEL_DIR: /app/data/models
+      HF_HOME: /app/.cache/huggingface
+      SENTENCE_TRANSFORMERS_HOME: /app/.cache/huggingface
+      HF_HUB_OFFLINE: "1"
+    volumes:
+      - ../data/models:/app/data/models:ro
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  er_pgdata:

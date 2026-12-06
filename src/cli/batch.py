@@ -18,7 +18,6 @@ from rich.table import Table
 from src.blocking.embeddings import EmbeddingService
 from src.blocking.index import FaissBlocker
 from src.clustering.resolver import EntityClusterResolver
-from src.config import get_settings
 from src.features.extractor import PairFeatureExtractor
 from src.models.predictor import EnsemblePredictor
 from src.models.trainer import ModelTrainer
@@ -197,14 +196,14 @@ def deduplicate_cmd(
     console.print(f"Generated [bold]{n_candidates:,}[/bold] candidate pairs (Reduction Ratio: [bold green]{rr:.4%}[/bold green]).")
 
     # Step 4: Vectorized feature extraction
-    console.print(f"[bold blue]Step 4/6: Extracting pairwise similarity features...[/bold blue]")
+    console.print("[bold blue]Step 4/6: Extracting pairwise similarity features...[/bold blue]")
     t_feat_start = time.perf_counter()
     extractor = PairFeatureExtractor()
     features_df = extractor.extract_features(candidates_df, records_df, embeddings)
     t_feat = time.perf_counter() - t_feat_start
 
     # Step 5: Soft-voting ensemble prediction
-    console.print(f"[bold blue]Step 5/6: Scoring candidate pairs with LightGBM + CatBoost ensemble...[/bold blue]")
+    console.print("[bold blue]Step 5/6: Scoring candidate pairs with LightGBM + CatBoost ensemble...[/bold blue]")
     t_pred_start = time.perf_counter()
     predictor = EnsemblePredictor(model_dir=model_dir, threshold=threshold)
     scored_pairs = predictor.score_candidate_pairs(candidates_df, features_df)
@@ -217,7 +216,7 @@ def deduplicate_cmd(
     )
 
     # Step 6: Graph clustering and golden record synthesis
-    console.print(f"[bold blue]Step 6/6: Resolving transitive graph clusters & synthesizing golden records...[/bold blue]")
+    console.print("[bold blue]Step 6/6: Resolving transitive graph clusters & synthesizing golden records...[/bold blue]")
     t_clust_start = time.perf_counter()
     resolver = EntityClusterResolver(default_threshold=applied_threshold)
     clusters_df = resolver.resolve_clusters(records_df, scored_pairs, threshold=applied_threshold)
@@ -256,7 +255,7 @@ def deduplicate_cmd(
     table.add_row("Blocking Time", f"{t_block:.2f} s", f"FAISS top-{top_k} search")
     table.add_row("Feature Time", f"{t_feat:.2f} s", f"{len(candidates_df) / max(t_feat, 1e-4):.1f} pairs/s")
     table.add_row("Scoring Time", f"{t_pred:.2f} s", f"{len(features_df) / max(t_pred, 1e-4):.1f} pairs/s")
-    table.add_row("Clustering Time", f"{t_clust:.2f} s", f"Graph transitive resolution")
+    table.add_row("Clustering Time", f"{t_clust:.2f} s", "Graph transitive resolution")
     table.add_row("Total Pipeline Time", f"{total_time:.2f} s", "End-to-end wall clock time")
     table.add_row("Overall Throughput", f"{throughput:.1f} rec/s", "[bold green]Overall records / sec[/bold green]")
 

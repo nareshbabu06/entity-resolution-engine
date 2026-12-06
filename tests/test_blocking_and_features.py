@@ -4,8 +4,6 @@ Tests FAISS blocking index, reduction ratio, pair recall (>97%),
 and edge-case safety across unicode and null-valued records.
 """
 
-from pathlib import Path
-from typing import Dict, List
 
 import numpy as np
 import pandas as pd
